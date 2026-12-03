@@ -12,6 +12,7 @@ import org.tinymediamanager.scraper.http.TmmHttpClient;
 import org.tinymediamanager.scraper.tpdb.Const;
 import org.tinymediamanager.scraper.tpdb.entities.*;
 import retrofit2.Retrofit;
+import retrofit2.Response;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 import java.io.IOException;
@@ -63,7 +64,7 @@ public class Controller {
      * @throws IOException any exception that could occur
      */
     public SceneSearch getScenesFromQuery(String searchTerm) throws IOException {
-        return getService().scenesSearch("Bearer " + apiKey, searchTerm).execute().body();
+        return readSearchResponse(getService().scenesSearch("Bearer " + apiKey, searchTerm).execute());
     }
 
     /**
@@ -85,7 +86,7 @@ public class Controller {
      * @throws IOException any exception that could occur
      */
     public SceneSearch getMoviesFromQuery(String searchTerm) throws IOException {
-        return getService().moviesSearch("Bearer " + apiKey, searchTerm).execute().body();
+        return readSearchResponse(getService().moviesSearch("Bearer " + apiKey, searchTerm).execute());
     }
 
     /**
@@ -107,7 +108,21 @@ public class Controller {
      * @throws IOException any exception that could occur
      */
     public SceneSearch getJAVFromQuery(String searchTerm) throws IOException {
-        return getService().javSearch("Bearer " + apiKey, searchTerm).execute().body();
+        return readSearchResponse(getService().javSearch("Bearer " + apiKey, searchTerm).execute());
+    }
+
+    static SceneSearch readSearchResponse(Response<SceneSearch> response) throws IOException {
+        if (!response.isSuccessful()) {
+            if (response.errorBody() != null) response.errorBody().close();
+            throw new IOException("TPDB search returned HTTP " + response.code());
+        }
+        SceneSearch body = response.body();
+        if (body == null || body.data == null) throw new IOException("TPDB search response is missing data");
+        if (!body.data.isEmpty() && body.data.stream().noneMatch(scene ->
+            scene != null && scene.id != null && !scene.id.isBlank())) {
+            throw new IOException("TPDB search response contains no identifiable releases");
+        }
+        return body;
     }
 
     /**

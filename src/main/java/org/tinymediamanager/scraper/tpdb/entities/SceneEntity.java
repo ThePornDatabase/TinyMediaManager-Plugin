@@ -8,6 +8,9 @@ public class SceneEntity {
     @SerializedName("id")
     public String id;
 
+    @SerializedName("external_id")
+    public String external_id;
+
     @SerializedName("title")
     public String title;
 
