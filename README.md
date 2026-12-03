@@ -1,4 +1,60 @@
 # TinyMediaManager-Plugin
+
+## JAV catalog-code search
+
+In the scraper settings, choose **JAV** for catalog-numbered Japanese releases.
+The plugin first extracts a complete catalog code from your current search text,
+queries `/jav`, and compares the returned `external_id` with that code. Fuzzy
+neighbors such as `ABP-348` are not accepted as an exact match for `ABP-548`.
+If no exact identity matches, it searches the **original, unmodified search text
+once**. Missing/ambiguous codes go directly to the original search. Identical
+requests are not repeated, and HTTP/authentication/transport errors are reported
+instead of being treated as empty results. Scene and Movie searches keep their
+original query route.
+
+### Recognized code forms
+
+- Ordinary 2–10-letter prefixes and 2–6-digit serials: `ABP-049`, `ONSD-770`,
+  `SSIS-001`; hyphen, underscore, dot, space and joined forms are supported.
+- Registered mixed/numeric prefixes: `T28`, `S2M`, `S2MBD`, `3DSVR`, `300MAAN`, `748SP`.
+- FC2 with optional PPV, HEYZO, HEYDOUGA, explicit TOKYO-HOT and MKD/MKBD-S codes.
+- Site-qualified numeric pairs for `1PONDO`/`1PON`, `CARIB`, `CARIBBEAN`, `CARIBPR`,
+  `10MUSUME` and `PACOPACOMAMA`, with the site before or after the numeric pair.
+
+All significant serial digits are preserved. For example,
+`1pondo-021022_027-HD` becomes `1PONDO-021022-027`, and
+`102816-001-carib-1080p` becomes `CARIB-102816-001`.
+`CARIBBEAN` is not silently treated as `CARIB`. A bare numeric pair requires
+matching source information in the API response; an unqualified numeric filename
+is not used to guess its site. Unknown product-ID transformations and attached
+letter suffixes are left to the original-title fallback. `438_emiri_01_hd` is not
+interpreted as a catalog code.
+
+Multiple different codes trigger original-title search. Repeated copies of one
+code are deduplicated. Distinct TPDB releases of the same exact code remain
+selectable. Exact code matches display 100%; title results use tinyMediaManager's
+title/year similarity scoring. The percentage is a ranking signal, not a
+statistical confidence estimate.
+
+Local format recognition does not guarantee that TPDB indexes that format or
+uses the same source labels. The ABP-548 request/response behavior has been
+verified against TPDB; other format families have local regression tests and
+fall back when their TPDB identity cannot be established.
+
+### Build and test
+
+Requires a JDK 17 or newer and Maven 3.9 or newer:
+
+```sh
+mvn clean verify
+```
+
+The artifact is `target/scraper-addon-tpdb-<version>.jar`. Java bytecode targets
+Java 17, and tinyMediaManager is a provided dependency (not bundled in the JAR).
+Tests use isolated content under `target/test-content` and do not access your
+media library or require a TPDB token. Back up the original plugin before
+manually replacing it; do not leave both versions in an addons classpath.
+
 <!-- PROJECT SHIELDS -->
 
 
